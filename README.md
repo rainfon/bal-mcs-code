@@ -55,7 +55,7 @@ On a machine with fewer than 16 cores, open the script and lower `cfg.workers` b
 | `RQ4_EtaSigma` | `Figures/Figure9.pdf`, `RQ4_EtaSigma.tex`, `RQ4_EtaSigma.fig` |
 | `RQ4_Sampler_Configs` | `RQ4_Sampler_Configs.tex` |
 | `RQ4_Diagnostics_Nine` | `RQ4_Diagnostics_Nine.tex` |
-| `RQ4_Ns_Sensitivity_Appendix` | `Figures/Figure5.pdf` and `RQ4_Ns_Sensitivity_Appendix.tex` from the same paired repetitions (Table H.4) |
+| `RQ4_Ns_Sensitivity_Appendix` | `Figures/Figure5.pdf`, `RQ4_Ns_Sensitivity_Appendix.tex` (Table H.4), and `RQ4_Ns_Sensitivity_Appendix.mat` |
 | `RQ4_Ns_ActiveLearning` | `paired_results.csv`, `paired_results.mat`, and `summary.csv` (Table H.5) |
 | `RQ4_Diagnostics_Updated` | `state_diagnostics.csv`, `diagnostics.mat`, and `summary.csv` (Table H.6) |
 | `Appendix_Pos_Tracking` | `Figures/FigureA1.pdf`, `Appendix_Pos_Tracking.tex`, `Appendix_Pos_Tracking.fig` |
@@ -69,17 +69,19 @@ The `.tex` files are generated table fragments.
 
 ## Retained-sample sensitivity and updated states
 
-Use the archived repetitions in `PublishedResults/` to regenerate the reported values without resampling:
+After compiling the C sampler, run these commands from the repository root:
 
 ```matlab
-RQ4_Ns_Sensitivity_Appendix('archive')
-RQ4_Ns_ActiveLearning('archive')
-RQ4_Diagnostics_Updated('archive')
+RQ4_Ns_Sensitivity_Appendix
+RQ4_Ns_ActiveLearning
+RQ4_Diagnostics_Updated
 ```
 
-The archive commands write to the `archive` subfolders under `results/`. `RQ4_Ns_Sensitivity_Appendix` generates Figure 5 and Table H.4 together. `RQ4_Ns_ActiveLearning` runs the full interaction with 16 process workers and the C sampler. Its `summary.csv` contains the paired bootstrap intervals as well as the mean errors and run times. Run times depend on the machine.
+`RQ4_Ns_Sensitivity_Appendix` generates Figure 5 and Table H.4 from the same paired repetitions. `RQ4_Ns_ActiveLearning` writes the full interaction results under `results/NsActiveLearning/full/`. Its `summary.csv` reports mean errors, paired bootstrap intervals, and run times. Run times depend on the machine.
 
-`RQ4_Diagnostics_Updated` uses the archived query histories by default. To diagnose the states from a fresh full run, pass its `paired_results.mat` as the third argument, for example `RQ4_Diagnostics_Updated('full', '', 'results/NsActiveLearning/full/paired_results.mat')`. The diagnostic script uses 16 process workers and four chains per state. The archived diagnostics use base seed `271832`. `PublishedResults/UpdatedStateScreening.tsv` records which seed candidates met the screening bounds.
+`RQ4_Diagnostics_Updated` reads `paired_results.mat` from the full interaction run and writes its summaries under `results/DiagnosticsUpdated/full/`. Both scripts use 16 process workers and the C sampler. Set the second argument to choose another output directory. Pass a different interaction MAT file as the third argument of `RQ4_Diagnostics_Updated` to diagnose a run saved elsewhere.
+
+To regenerate summaries from your own saved runs, pass `'archive'` as the first argument and the local file path as the third. Use `RQ4_Ns_Sensitivity_Appendix.mat` for Figure 5 and Table H.4, `paired_results.mat` for Table H.5, and `state_diagnostics.csv` for Table H.6.
 
 ## Data and preprocessing
 

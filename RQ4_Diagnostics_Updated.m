@@ -10,11 +10,18 @@ if isempty(outputDir), outputDir=fullfile(sourceDir,'results','DiagnosticsUpdate
 if ~isfolder(outputDir), mkdir(outputDir); end
 [~,attributes]=fileattrib(outputDir);
 outputDir=attributes.Name;
-assert(~strcmp(mode,'archive') || isempty(archiveFile), ...
-    'RQ4:Archive','The archive mode uses the interaction states in PublishedResults.');
-if isempty(archiveFile)
-    archiveFile=fullfile(sourceDir,'PublishedResults','SampleSizeActiveLearning.mat');
+if strcmp(mode,'archive')
+    assert(isfile(archiveFile),'RQ4:Archive','Pass a local state_diagnostics.csv file as the third argument.');
+    states=readtable(archiveFile,'TextType','string');
+    cfg=struct('dataFiles',{{'DBS.csv','MPG.csv','CPU.csv','ESL.csv'}}, ...
+        'rounds',3,'batchSize',3,'numRepeats',30);
+    summary=writeSummary(states,cfg,outputDir);
+    return;
 end
+if isempty(archiveFile)
+    archiveFile=fullfile(sourceDir,'results','NsActiveLearning','full','paired_results.mat');
+end
+assert(isfile(archiveFile),'RQ4:Archive','Run RQ4_Ns_ActiveLearning first or pass its paired_results.mat as the third argument.');
 archive=load(archiveFile,'jobs','protocol');
 cfg=archive.protocol.Configuration;
 defaultIndex=find(archive.protocol.SampleSizes==2000);
@@ -33,11 +40,6 @@ cfg.rhatLimit=1.01;
 cfg.essMinimum=400;
 cfg.supportMCSETarget=0.02;
 cfg.chainSeed=271832;
-if strcmp(mode,'archive')
-    states=readtable(fullfile(sourceDir,'PublishedResults','UpdatedStateDiagnostics.csv'),'TextType','string');
-    summary=writeSummary(states,cfg,outputDir);
-    return;
-end
 
 assert(exist('har_chord_mex','file')==3,'RQ4:Sampler','The C/MEX sampler is required.');
 assert(exist('linprog','file')==2,'RQ4:Solver','Optimization Toolbox is required.');

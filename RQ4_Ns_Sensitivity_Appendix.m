@@ -1,8 +1,9 @@
-function RQ4_Ns_Sensitivity_Appendix(mode,outputDir)
+function RQ4_Ns_Sensitivity_Appendix(mode,outputDir,archiveFile)
 % Initial-state sample sensitivity (Figure 5 and Table H.4).
 arguments
     mode (1,:) char {mustBeMember(mode,{'full','archive'})} = 'full'
     outputDir (1,:) char = ''
+    archiveFile (1,:) char = ''
 end
 scriptDir=fileparts(mfilename('fullpath'));
 if isempty(outputDir) && strcmp(mode,'archive')
@@ -12,7 +13,8 @@ if isempty(outputDir), outputDir=scriptDir; end
 if ~isfolder(outputDir), mkdir(outputDir); end
 texPath=fullfile(outputDir,'RQ4_Ns_Sensitivity_Appendix.tex');
 if strcmp(mode,'archive')
-    saved=load(fullfile(scriptDir,'PublishedResults','InitialSampleSensitivity.mat'),'cfg','jobs');
+    assert(isfile(archiveFile),'RQ4:Archive','Pass a local MAT file of paired repetitions as the third argument.');
+    saved=load(archiveFile,'cfg','jobs');
     ns_writeResults(saved.jobs,saved.cfg,outputDir,texPath,'w');
     return;
 end
@@ -1047,6 +1049,7 @@ else
     end
 end
 
+save(fullfile(outputDir,'RQ4_Ns_Sensitivity_Appendix.mat'),'cfg','jobs');
 ns_writeResults(jobs,cfg,outputDir,texPath,'a');
 end
 

@@ -1,8 +1,9 @@
-function summary=RQ4_Ns_ActiveLearning(mode,outputDir)
+function summary=RQ4_Ns_ActiveLearning(mode,outputDir,archiveFile)
 % Paired retained-sample sensitivity over the full interaction (Table H.5).
 arguments
     mode (1,:) char {mustBeMember(mode,{'full','archive','smoke'})} = 'full'
     outputDir (1,:) char = ''
+    archiveFile (1,:) char = ''
 end
 sourceDir=fileparts(mfilename('fullpath'));
 if isempty(outputDir), outputDir=fullfile(sourceDir,'results','NsActiveLearning',mode); end
@@ -10,7 +11,8 @@ if ~isfolder(outputDir), mkdir(outputDir); end
 [~,attributes]=fileattrib(outputDir);
 outputDir=attributes.Name;
 if strcmp(mode,'archive')
-    saved=load(fullfile(sourceDir,'PublishedResults','SampleSizeActiveLearning.mat'),'raw','protocol');
+    assert(isfile(archiveFile),'RQ4:Archive','Pass a local paired_results.mat file as the third argument.');
+    saved=load(archiveFile,'raw','protocol');
     writetable(saved.raw,fullfile(outputDir,'paired_results.csv'));
     summary=writeSummary(saved.raw,saved.protocol,outputDir);
 elseif strcmp(mode,'full')
