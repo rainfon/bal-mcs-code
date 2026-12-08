@@ -67,22 +67,6 @@ Figure PDFs go to `Figures/` inside this folder. Set the environment variable `B
 
 The `.tex` files are generated table fragments.
 
-## Retained-sample sensitivity and updated states
-
-After compiling the C sampler, run these commands from the repository root:
-
-```matlab
-RQ4_Ns_Sensitivity_Appendix
-RQ4_Ns_ActiveLearning
-RQ4_Diagnostics_Updated
-```
-
-`RQ4_Ns_Sensitivity_Appendix` generates Figure 5 and Table H.4 from the same paired repetitions. `RQ4_Ns_ActiveLearning` writes the full interaction results under `results/NsActiveLearning/full/`. Its `summary.csv` reports mean errors, paired bootstrap intervals, and run times. Run times depend on the machine.
-
-`RQ4_Diagnostics_Updated` reads `paired_results.mat` from the full interaction run and writes its summaries under `results/DiagnosticsUpdated/full/`. Both scripts use 16 process workers and the C sampler. Set the second argument to choose another output directory. Pass a different interaction MAT file as the third argument of `RQ4_Diagnostics_Updated` to diagnose a run saved elsewhere.
-
-To regenerate summaries from your own saved runs, pass `'archive'` as the first argument and the local file path as the third. Use `RQ4_Ns_Sensitivity_Appendix.mat` for Figure 5 and Table H.4, `paired_results.mat` for Table H.5, and `state_diagnostics.csv` for Table H.6.
-
 ## Data and preprocessing
 
 `Datasets/` contains the 13 CSV files read by the scripts: DBS, MPG, CPU, ESL, BCC, CEV, ERA, LEV, MMG, HS, NJN, NZ, and SI. Each file has criterion columns whose names start with `g` and one `Class` column. `readData`, inside each experiment script, reads those columns and rescales a criterion to \([0,1]\) when its observed range lies outside that interval. It does not reverse a criterion direction. `splitData` forms the reference set, the candidate pool, and the test set. There is no separate preprocessing program.
