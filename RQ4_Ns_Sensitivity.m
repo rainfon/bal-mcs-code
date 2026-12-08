@@ -1,4 +1,11 @@
-function RQ4_Ns_Sensitivity
+function fig=RQ4_Ns_Sensitivity(results,cfg)
+% The appendix experiment also uses this figure with its paired results.
+if nargin==2
+    fig=ns_plotNsBoxes(results.SupportTV,results.DatasetNames,cfg);
+    set(findall(fig,'Type','axes'),'Box','on','LineWidth',2);
+    return;
+end
+fig=[];
 clc;
 cfg=struct();
 cfg.dataFiles={'DBS.csv','MPG.csv','CPU.csv','ESL.csv'};

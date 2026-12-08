@@ -18,7 +18,7 @@ cd('path/to/this/folder')
 mex('-R2018a','har_chord_mex.c')
 ```
 
-The compiled file is platform-specific (`har_chord_mex.mexa64` on Linux, `har_chord_mex.mexmaca64` on Apple silicon). Do not copy a compiled file from another operating system. `RQ3_Region_Diagnostics` and `RQ4_Xi_Sensitivity` continue with the MATLAB sampler if this file is absent. The other experiment scripts stop.
+The compiled file is platform-specific (`har_chord_mex.mexa64` on Linux, `har_chord_mex.mexmaca64` on Apple silicon). Compile it on the machine used for the experiments. The RQ3 scripts, `RQ4_Xi_Sensitivity`, `Appendix_Pos_Tracking`, and `Appendix_Feedback_Robustness` can also use the MATLAB sampler. The archived results can be exported without compiling MEX.
 
 ## How to run one script
 
@@ -55,7 +55,9 @@ On a machine with fewer than 16 cores, open the script and lower `cfg.workers` b
 | `RQ4_EtaSigma` | `Figures/Figure9.pdf`, `RQ4_EtaSigma.tex`, `RQ4_EtaSigma.fig` |
 | `RQ4_Sampler_Configs` | `RQ4_Sampler_Configs.tex` |
 | `RQ4_Diagnostics_Nine` | `RQ4_Diagnostics_Nine.tex` |
-| `RQ4_Ns_Sensitivity_Appendix` | `RQ4_Ns_Sensitivity_Appendix.tex` |
+| `RQ4_Ns_Sensitivity_Appendix` | `Figures/Figure5.pdf`, `RQ4_Ns_Sensitivity_Appendix.tex` (Table H.4), and `RQ4_Ns_Sensitivity_Appendix.mat` |
+| `RQ4_Ns_ActiveLearning` | `paired_results.csv`, `paired_results.mat`, and `summary.csv` (Table H.5) |
+| `RQ4_Diagnostics_Updated` | `state_diagnostics.csv`, `diagnostics.mat`, and `summary.csv` (Table H.6) |
 | `Appendix_Pos_Tracking` | `Figures/FigureA1.pdf`, `Appendix_Pos_Tracking.tex`, `Appendix_Pos_Tracking.fig` |
 | `Appendix_Feedback_Robustness` | `Figures/FigureA2.pdf`, `Appendix_Feedback_Robustness.tex`, `Appendix_Feedback_Robustness.fig` |
 
@@ -64,6 +66,22 @@ On a machine with fewer than 16 cores, open the script and lower `cfg.workers` b
 Figure PDFs go to `Figures/` inside this folder. Set the environment variable `BAL_FIGURE_DIR` to write them somewhere else. The workflow diagram (Figure 1) and the illustrative threshold figure (Figure 2) are not produced by these experiment scripts.
 
 The `.tex` files are generated table fragments.
+
+## Retained-sample sensitivity and updated states
+
+After compiling the C sampler, run these commands from the repository root:
+
+```matlab
+RQ4_Ns_Sensitivity_Appendix
+RQ4_Ns_ActiveLearning
+RQ4_Diagnostics_Updated
+```
+
+`RQ4_Ns_Sensitivity_Appendix` generates Figure 5 and Table H.4 from the same paired repetitions. `RQ4_Ns_ActiveLearning` writes the full interaction results under `results/NsActiveLearning/full/`. Its `summary.csv` reports mean errors, paired bootstrap intervals, and run times. Run times depend on the machine.
+
+`RQ4_Diagnostics_Updated` reads `paired_results.mat` from the full interaction run and writes its summaries under `results/DiagnosticsUpdated/full/`. Both scripts use 16 process workers and the C sampler. Set the second argument to choose another output directory. Pass a different interaction MAT file as the third argument of `RQ4_Diagnostics_Updated` to diagnose a run saved elsewhere.
+
+To regenerate summaries from your own saved runs, pass `'archive'` as the first argument and the local file path as the third. Use `RQ4_Ns_Sensitivity_Appendix.mat` for Figure 5 and Table H.4, `paired_results.mat` for Table H.5, and `state_diagnostics.csv` for Table H.6.
 
 ## Data and preprocessing
 
