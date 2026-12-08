@@ -1,4 +1,21 @@
-function RQ4_Ns_Sensitivity_Appendix
+function RQ4_Ns_Sensitivity_Appendix(mode,outputDir)
+% Initial-state sample sensitivity (Figure 5 and Table H.4).
+arguments
+    mode (1,:) char {mustBeMember(mode,{'full','archive'})} = 'full'
+    outputDir (1,:) char = ''
+end
+scriptDir=fileparts(mfilename('fullpath'));
+if isempty(outputDir) && strcmp(mode,'archive')
+    outputDir=fullfile(scriptDir,'results','InitialSampleSensitivity','archive');
+end
+if isempty(outputDir), outputDir=scriptDir; end
+if ~isfolder(outputDir), mkdir(outputDir); end
+texPath=fullfile(outputDir,'RQ4_Ns_Sensitivity_Appendix.tex');
+if strcmp(mode,'archive')
+    saved=load(fullfile(scriptDir,'PublishedResults','InitialSampleSensitivity.mat'),'cfg','jobs');
+    ns_writeResults(saved.jobs,saved.cfg,outputDir,texPath,'w');
+    return;
+end
 clc;
 cfg=struct();
 cfg.dataFiles={'DBS.csv','MPG.csv','CPU.csv','ESL.csv'};
@@ -7,7 +24,7 @@ if isempty(scriptDir), scriptDir=pwd; end
 addpath(scriptDir);
 assert(exist('har_chord_mex','file')==3, ...
     'Place the compiled har_chord_mex beside this program or on the MATLAB path.');
-cfg.outputDir=scriptDir;
+cfg.outputDir=outputDir;
 cfg.dataDir=fullfile(scriptDir,'Datasets');
 if ~isfolder(cfg.dataDir), cfg.dataDir=scriptDir; end
 cfg.workers=16; cfg.refPerClass=3; cfg.poolCount=50; cfg.L=3;
@@ -169,7 +186,7 @@ writeLatexDiagnostics(results.Summary,texPath);
 % APPENDIX ADDITION 1: append an implementation/coverage table only.
 % The existing diagnostics table and its numerical values are unchanged.
 appendSamplerImplementationTable(texPath,cfg,jobs,cases);
-ns_runSensitivity();
+ns_runSensitivity(outputDir,texPath);
 end
 function job=evaluateLight(chain,one,auditCells,cfg)
 R=one.Region; N=size(chain,1); P=basis(one.X(one.PoolIDs,:),cfg.L);
@@ -920,7 +937,7 @@ assert(numel(probe)==2&&probe(2).A==3&&probe(2).B==4, ...
 report=struct2table(rows);
 end
 
-function ns_runSensitivity
+function ns_runSensitivity(outputDir,texPath)
 %% Initialization
 cfg=struct();
 cfg.dataFiles={'DBS.csv','MPG.csv','CPU.csv','ESL.csv'};
@@ -928,14 +945,14 @@ cfg.scriptDir=fileparts(mfilename('fullpath'));
 if isempty(cfg.scriptDir), cfg.scriptDir=pwd; end
 cfg.dataDir=fullfile(cfg.scriptDir,'Datasets');
 if ~isfolder(cfg.dataDir), cfg.dataDir=cfg.scriptDir; end
-cfg.outputDir=cfg.scriptDir;
+cfg.outputDir=outputDir;
 cfg.poolCount=50;
 cfg.refPerClass=3;
 cfg.numRepeats=30;
 cfg.L=3;
 cfg.NsValues=[500 1000 2000 5000];
 % Appendix-only deterministic metrics; these do not change sampling.
-cfg.appendixEtaSigma=2;
+cfg.appendixEtaSigma=0.5;
 cfg.appendixXi=0.4;
 cfg.epsilonAssignment=1e-6;
 cfg.epsilonPhi=1e-5;
@@ -1017,7 +1034,7 @@ nD=4; nS=numel(cfg.NsValues); nJ=nD*cfg.numRepeats;
 totalSteps=nJ*nS;
 ns_progressReport([],totalSteps);
 if cfg.useParallel, afterEach(queue,@(m)ns_progressReport(m,totalSteps)); end
-wall=tic; jobs=cell(nJ,1);
+jobs=cell(nJ,1);
 if cfg.useParallel
     parfor j=1:nJ
         d=floor((j-1)/cfg.numRepeats)+1; r=mod(j-1,cfg.numRepeats)+1;
@@ -1030,20 +1047,33 @@ else
     end
 end
 
-%% Results
-results=struct();
-results.DatasetNames=cellfun(@(x)x.Dataset,inputs,'UniformOutput',false);
-results.NsValues=cfg.NsValues; results.Jobs=jobs;
+ns_writeResults(jobs,cfg,outputDir,texPath,'a');
+end
+
+function ns_writeResults(jobs,cfg,outputDir,texPath,tableMode)
+[~,names]=cellfun(@fileparts,cfg.dataFiles,'UniformOutput',false);
+nD=numel(names); nS=numel(cfg.NsValues);
+assert(numel(jobs)==nD*cfg.numRepeats,'RQ4:Incomplete','Expected every paired repetition.');
+results=struct('DatasetNames',{names},'NsValues',cfg.NsValues,'Jobs',{jobs});
 results.SupportTV=zeros(cfg.numRepeats,nS,nD);
-for j=1:nJ
-    d=floor((j-1)/cfg.numRepeats)+1; r=mod(j-1,cfg.numRepeats)+1;
-    results.SupportTV(r,:,d)=jobs{j}.SupportTV;
+for d=1:nD
+    for r=1:cfg.numRepeats
+        job=jobs{(d-1)*cfg.numRepeats+r};
+        assert(strcmp(job.Dataset,names{d}) && job.Repeat==r,'RQ4:Order','Unexpected paired repetition.');
+        results.SupportTV(r,:,d)=job.SupportTV;
+    end
 end
 v=results.SupportTV;
 assert(all(isfinite(v(:))) && all(v(:)>=0 & v(:)<=1));
-results.WallSeconds=toc(wall);
-appendNsConsistencyTable(fullfile(cfg.outputDir,[mfilename,'.tex']), ...
-    results,cfg);
+cfg.fontSize=30;
+cfg.figureVisible='off';
+fig=RQ4_Ns_Sensitivity(results,cfg);
+closeFigure=onCleanup(@()close(fig));
+setappdata(fig,'NsStabilityData',results);
+setappdata(fig,'NsStabilityConfig',cfg);
+savefig(fig,fullfile(outputDir,'RQ4_Ns_Sensitivity_Appendix.fig'));
+exportgraphics(fig,fullfile(figureDirs(outputDir),'Figure5.pdf'),'ContentType','vector');
+appendNsConsistencyTable(texPath,results,cfg,tableMode);
 end
 
 %% Paired Sampling at a Fixed Initial State
@@ -1768,7 +1798,7 @@ region(adequacy>=alpha)=3;
 end
 
 %% APPENDIX ONLY: append one numerical consistency table to the same .tex
-function appendNsConsistencyTable(path,results,cfg)
+function appendNsConsistencyTable(path,results,cfg,mode)
 nD=numel(results.DatasetNames);
 nS=numel(cfg.NsValues);
 r=cfg.numRepeats;
@@ -1782,7 +1812,7 @@ for d=1:nD
         diffOmae(j,:,d)=job.OMAEGroupDifference;
     end
 end
-fid=fopen(path,'a');
+fid=fopen(path,mode);
 assert(fid>0,'Appendix:TeX','Cannot append to %s',path);
 cleaner=onCleanup(@()fclose(fid)); %#ok<NASGU>
 eol=[char(92),char(92)];
